@@ -1,5 +1,7 @@
 fmod EQUAL{X :: TRIV} is
  ex BOOL .
- op equal : X$Elt X$Elt -> [Bool] [comm] .
- eq equal(X:X$Elt, X:X$Elt) = true .
+ op _=_  : X$Elt X$Elt ~> Bool  .
+ op _!=_ : X$Elt X$Elt ~> Bool  .
+ vars X Y : X$Elt .
+ eq X != Y = not(X = Y) .
 endfm

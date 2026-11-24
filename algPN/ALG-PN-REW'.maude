@@ -1,0 +1,178 @@
+in DINING-PHIL.maude
+in MATCH-FINDER
+
+--- This version uses metaSearch instead of metaMatch to find a match of the preset of a transition in the current marking
+
+--- In this version, a rewritable algebraic Petri net (REW_APN) is represented as a free comm. monoid of transitions, juxstaposed with a marking.
+--- The REW-APN signature, which builds on the original APN definition, corresponds to module REW-APN.
+--- Each transition is a 4-tuple (label, pre, post, guard) where pre and post are terms of sort Marking (coming from the original APN definition)
+--- and the guard is a boolean term;
+--- pre, post and guard may contain variables, which are instantiated when the transition is fired (pre and post describe the transition
+--- input and output connection, respectively).
+--- Transitions syntactically encode rewrite rules. 
+--- A term of sort Net (the REW-APN structure) is the AC juxtposition of transitions, and it is right juxtaposed with a ground term of sort Marking,
+--- coming from the original definition, which represents the current state. 
+--- As mentioned, the pre-post sets of a transition are described as well by terms of sort Marking, but these terms can contain variables.
+--- The REW-APN dynamics is formalized in the system module APN-EMU (emulator of a rewritable algebraic PN).
+
+--- NOTE the module REW-APN is parameterized by two trivial theories, for the place and for the transition labels.
+--- The parameter PL is bound to the corresponding parameter of imported module APN-MARKING .
+
+fmod REW-APN{PL :: TRIV} is
+  pr APN-MARKING{PL} .
+  pr STRING .
+  
+  sorts Transition Net System .
+  subsort  Transition < Net .
+  
+  op emptyN : -> Net [ctor] .
+  op [_]_=>_[_] : String Marking Marking Bool -> Transition [ctor prec 57] .
+  op _,_ : Net Net -> Net [ctor assoc comm id: emptyN prec 121] .
+  op __ : Net Marking -> System [ctor prec 121] .
+  ops pre post : Transition -> Marking .
+  op lab : Transition -> String .
+  op guard : Transition -> Bool .
+  
+  vars M M' : Marking . vars T T' : Transition .
+  var N : Net . var L : String . var P : Place . var G : Bool . 
+  
+  eq lab([L] M => M' [G])   = L .
+  eq pre([L] M => M' [G])   = M .
+  eq post([L] M => M' [G])  = M' .
+  eq guard([L] M => M' [G]) = G .
+
+  eq [L] M => M' [false] = emptyN .
+  
+endfm
+
+
+
+mod APN-SEMANTICS{PL :: TRIV} is
+  inc REW-APN{PL} .
+  pr META-LEVEL .
+
+  --- ---------------
+  var V : Variable . 
+  var CTE : Constant .
+  var Q : Qid .
+  vars T T' : Term .
+  var LAB : String .
+  vars PRE POST : Marking .
+  var COND : [Bool] .
+  var MOD  : Module . 
+  var RS   : RuleSet .
+  var TR    : [Transition] .
+  var TR'   : [Transition] .
+  var NET  : [Net] .
+  var MAR  : Marking .
+  var MAR' : Marking .
+  var TERM : Term .
+  var STERM : STerm .
+  var N    : Nat .
+  var RES? : ResultTriple? .
+  --- ---------------
+
+  --- To be defined by the user 
+  op usrmod : -> Module . 
+
+  
+  --- Translating APN transitions into (meta-)Rules 
+  op translate : Transition -> Rule . 
+  eq translate( [ LAB ] PRE => POST [ COND ]) = 
+    crl upTerm(PRE) => upTerm(POST) if upTerm(COND) = 'true.Bool [ none label(qid(LAB))]. .
+
+  --- Translating all the transitions
+  op translateNet : Net -> RuleSet .
+  eq translateNet(emptyN) = none .
+  eq translateNet((TR, NET) ) = translate(TR) translateNet(NET) .
+
+
+  --- Adding rules to a module 
+  op addRls : Module RuleSet -> Module .
+  eq addRls(MOD, RS)
+    = (mod qid(string(getName(MOD)) + "'") is
+      getImports(MOD)
+      sorts getSorts(MOD) .
+      getSubsorts(MOD) getOps(MOD)
+      getMbs(MOD) getEqs(MOD)
+      (getRls(MOD) RS) endm ) .
+
+   --- Needed for meta operations
+   op error : -> [Marking] .
+
+  --- Sets of terms 
+  sort STerm .
+  subsort Term < STerm .
+  op mtset : -> STerm .
+  op _;;_ : STerm STerm -> STerm [ctor comm assoc id: mtset] .
+
+  --- All steps
+  op all-steps : Module Term -> STerm .
+  eq all-steps(MOD, TERM) = all-steps(MOD, TERM, 0) .
+  op all-steps : Module Term Nat -> STerm .
+  ceq all-steps(MOD, TERM, N) =
+    if RES? == failure then mtset 
+    else getTerm(RES?) ;; all-steps(MOD, TERM, s N)
+    fi 
+    if RES? := metaSearch(MOD, TERM, 'M:Marking, nil, '+, 1, N) .
+
+
+  --- The only rewrite rule needed is to give one step of rewriting with
+  --- the module containing the rules representing the transitions 
+  crl [move] : NET MAR =>  NET downTerm(TERM, error) 
+      if TERM ;; STERM := all-steps(addRls(usrmod, translateNet(NET)), upTerm(MAR)) .
+endm
+
+--- example: classical dining philosophers
+
+in PHIL-N
+
+mod REW-DINING-PHIL is
+  inc MARKING-PHIL .
+  inc APN-SEMANTICS{String} .
+  inc INITIAL-EQUALITY-PREDICATE . 
+
+  --- aliases for the transitions and the entire net
+  op th  : Mset{Phil} Mset{Phil} Phil -> Transition [memo] . 
+  op pk  : Mset{Phil} Mset{Phil} Mset{Phil} Phil Nat NzNat ->  Transition [memo] . 
+  op  e  : Mset{Phil} Mset{Phil} Mset{Phil} Nat NzNat -> Transition [memo] . 
+  op net : Mset{Phil} Mset{Phil} Mset{Phil} Phil Nat NzNat -> Net [memo] . 
+  
+   --- Module defined by the user
+  eq usrmod = ['REW-DINING-PHIL] .
+  
+  var Ph : Phil . vars B B' B'' : Mset{Phil} . var X : Nat . var K : NzNat .
+  
+  --- transitions: th (think), pk (pick up forks), e (eat and release forks)
+
+  eq th(B, B', Ph)  = ["th"] p("Think") |-> B Ph  ;  p("Pickup") |-> B' => p("Think") |-> B  ;  p("Pickup") |-> B' Ph [true] . 
+                     
+  eq pk(B, B', B'', Ph, X, K) = ["pk"] p("Pickup") |-> B ph(X, K) ; p("Fork") |-> B' ph(X, K) Ph ; p("Eat") |-> B''  =>  
+            p("Pickup") |-> B ; p("Fork") |-> B' ; p("Eat") |-> B'' ph(X, K) [Ph .=. ph(s(X), K)] .
+  
+  eq e(B, B', B'', X, K) = ["e"]  p("Eat") |-> B ph(X, K) ; p("Fork") |-> B'  ; p("Think") |-> B''  =>  
+         p("Eat") |-> B ; p("Fork") |-> B' ph(X, K) ph(s(X), K) ; p("Think") |-> B'' ph(X, K) [true] .
+  
+  eq net(B, B', B'', Ph, X, K) = th(B, B', Ph) , pk(B, B', B'', Ph, X, K), e(B, B', B'', X, K) .
+
+  --- tricky example of net rewrite where th transition's guard is set to a boolean term that is true if the number of philosophers in the precondition of th is greater than the number of philosophers in the precondition of pk)
+  vars T  T' : Transition . var N : Net .  var S : Marking . 
+  
+  --- Rebuild a "th" transition with a guard requiring more Think than Pickup tokens.
+  --- crl [gth] : N, T S => N, T' S 
+  ---   if lab(T) = "th" /\ 
+  ---      guard(T) /\ len(S[p("Think")]) > 0 /\
+  ---      M':Mset{Phil}  := pre(T)[p("Think")] /\ 
+  ---      M'':Mset{Phil} := pre(T)[p("Pickup")] /\ 
+  ---      T' := ["th"] pre(T) => post(T) [len(M':Mset{Phil}) > len(M'':Mset{Phil})].
+endm
+
+--- debugging
+
+red th(B:Mset{Phil}, B':Mset{Phil},  Ph:Phil) .
+  
+--- arbitrary variable names can be used
+search in REW-DINING-PHIL : net(B':Mset{Phil}, B:Mset{Phil}, G:Mset{Phil}, Ph:Phil, J:Nat, K:NzNat) m0(5) =>! S:System .
+
+--- search states where the transition th has a non-trivial guards .
+--- search in REW-DINING-PHIL : net(B', B, G:Mset{Phil}, Ph, J:Nat, K:NzNat) m0(6) =>* N:Net M:Marking such that N':Net, T:Transition := N:Net /\ guard(T:Transition) =/= true .
