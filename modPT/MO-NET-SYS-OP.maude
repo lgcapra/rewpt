@@ -65,7 +65,7 @@ ceq normalize(Sys, W) = nd(Sys') : minimize(st(Sys')) if Sys' := abstractBut(Sys
  eq setMark(N : M, NeWL, J) = N : set(M, places(N, NeWL), J) . 
  
  *** join two systems by summing their markings (identical places are implicitly merged)
- op join : N$SysNode N$SysNode -> N$SysNode [assoc comm] .
+ op join : N$SysNode N$SysNode -> N$SysNode .
  eq join(N : M, N' : M') = (N ; N') : M + M' .
  
 endfm 

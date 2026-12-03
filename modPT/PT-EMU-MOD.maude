@@ -13,3 +13,6 @@ mod PT-EMU-MOD{L :: TRIV} is
  *** crl [cfiring] : N M => N normalize(M', support(M) == support(M')) if T ; N' := N /\ hasConcession(T, M) /\ M' := firing(T, M)  /\ overCap(M') = false .
 endm
 
+eof
+
+NOTA se si usa minimize al posto di normalize, si ottengono più stati (probabilmente perché non si fa più l'astrazione degli indici).

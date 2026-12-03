@@ -12,11 +12,11 @@ fmod FTPL is
  
  var I  : Nat . 
  vars N K M : NzNat .
- eq line =  "ln"  |-> [1 . p(< "w" ; 0 >) , 1 . p(< "a" ; 0 >), 1 . p(< "f" ; 0 >) ].
- eq fault = "ft"  |-> [1 . p(< "o" ; 0 >) , 1 . p(< "f" ; 0 >), nilP ].
+ eq line =  [1 . p(< "w" ; 0 >) , 1 . p(< "a" ; 0 >), 1 . p(< "f" ; 0 >) ] |-> "ln" .
+ eq fault = [1 . p(< "o" ; 0 >) , 1 . p(< "f" ; 0 >), nilP ]  |-> "ft" .
  *** eq fault = "ft"  |-> [1 . p(< "o" ; 0 >) + 1 . p(< "w" ; 0 >), 1 . p(< "f" ; 0 >) + 1 . p(< "w" ; 0 >), nilP ]. *** variant
- eq load  = "ld"  |-> [1 . p(< "s" ; 0 >) , 1 . p(< "w" ; 0 >) , nilP ] .
- eq ass   = "as"  |-> [1 . p(< "a" ; 0 >) , 1 . p(< "s" ; 0 >)  , nilP ] .
+ eq load  = [1 . p(< "s" ; 0 >) , 1 . p(< "w" ; 0 >) , nilP ] |-> "ld" .
+ eq ass   = [1 . p(< "a" ; 0 >) , 1 . p(< "s" ; 0 >)  , nilP ] |-> "as" .
  eq cycle = load ; line ; ass .
  eq PL(K) = repl&share(cycle ; fault, K, "L", p (< "o" ; 0 >) U p(< "s" ; 0 >), "as" U "ld") . *** a PL is built of K symmetric lines 
  eq NPL(N, K) = repl&share(PL(K), N, "PL", p(< "s" ; 0 >), emptyStr) . *** change here to vary the lines of a PL
@@ -27,8 +27,8 @@ fmod FTPL is
  *** the i-th faulty PL working with one line
  eq faultysload =  [2 . p(< "s" ; 0 >) , 2 . p(< "w" ; 0 >) , nilP ] .
  eq faultysass  =  [2 . p(< "a" ; 0 >) , 2 . p(< "s" ; 0 >)  , nilP ] .
- eq faultyload = "ld"  |-> faultysload . 
- eq faultyass  = "as"  |-> faultysass .
+ eq faultyload = [2 . p(< "s" ; 0 >) , 2 . p(< "w" ; 0 >) , nilP ] |-> "ld" .
+ eq faultyass  = [2 . p(< "a" ; 0 >) , 2 . p(< "s" ; 0 >)  , nilP ] |-> "as" .
  eq faultycycle = faultyload ; line ; faultyass ; fault .
  eq faultyPL(I) = addLab(faultycycle, < "fPL" ; I >, "s") . *** a faulty PL is built of 1 line
  eq faultySys(I) = setMark(faultyPL(I), "o" "fPL", 1) .

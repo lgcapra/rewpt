@@ -1,5 +1,5 @@
 in NETWORK
-in ../SPN
+in ../SPN-3
 in ../modSPT/SPN-SYS-MOD
 
 fmod SPN-NODE{PL :: TRIV} is

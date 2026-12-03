@@ -1,6 +1,6 @@
 *** SPN nodes of a network -- solution 2
 in NETWORK-2
-in ../SPN
+in ../SPN-3
 
 *** network nodes consisting of extended SPN
 fmod SPN-NODE{L :: TRIV, PL :: TRIV} is

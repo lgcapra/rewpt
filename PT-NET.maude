@@ -3,8 +3,11 @@ in shared/MAP-SET
 
 *** PT net signature using the extended matrix representation including flush arcs and a description pf place capacity 
 fmod PT-NET{L :: TRIV, PL :: TRIV} is
- generated-by MAP-SET{L,Ematrix{PL}} * (sort Map{L,Ematrix{PL}} to Net, sort Entry{L,Ematrix{PL}} to Tran, 
-                                        op emptyM to emptyNet, op emptyS to emptySlab) .
+    generated-by MAP-SET{Ematrix{PL}, L} * (sort Map{Ematrix{PL},L} to Net, 
+        sort Entry{Ematrix{PL}, L} to Tran,
+        sort Set{Ematrix{PL}} to Set{Ematrix}, 
+        sort NeSet{Ematrix{PL}} to NeSet{Ematrix}, 
+        op emptyM to emptyNet, op emptyS to emptyT) .
  var L : L$Elt . var T  : Tran . vars N N' : Net . 
  var P : Place . var M  : Pbag . var K : NzNat .
  var EQ : Ematrix . var Q : Tmatrix . var  S : Pset . var F : FlushArcs .
@@ -12,8 +15,8 @@ fmod PT-NET{L :: TRIV, PL :: TRIV} is
  ops l lab : Tran -> L$Elt .
  eq lab(T) = l(T) .
  op q : Tran -> Ematrix .
- eq l(L |-> EQ) = L .
- eq q(L |-> EQ) = EQ .
+ eq l(EQ |-> L) = L .
+ eq q(EQ |-> L) = EQ .
  op m : Tran -> Tmatrix .
  eq m(T) = m(q(T)) . *** the associated Tmatrix
  op f : Tran -> FlushArcs .
@@ -22,28 +25,28 @@ fmod PT-NET{L :: TRIV, PL :: TRIV} is
  eq I(T) = I(m(T)) .
  eq O(T) = O(m(T)) .
  eq H(T) = H(m(T)) .
- eq L |-> [nilP, nilP] = emptyNet . *** removes isolated transitions
+ eq [nilP, nilP] |-> L = emptyNet . *** removes isolated transitions
  *** eq L |-> [M,M,H] = emptyNet [metadata "null t"] . *** removes transitions not changing the marking
 
  op dead : Tran -> Bool .  *** checks for structurally dead transitions 
- eq dead(L |-> EQ) = dead(m(EQ)) .
-ceq L |-> EQ = emptyNet if dead(m(EQ)) . *** removes dead transitions
+ eq dead(EQ |-> L) = dead(m(EQ)) .
+ceq EQ |-> L = emptyNet if dead(m(EQ)) . *** removes dead transitions
  *** doesn't consider the capacity
  op hasConcession : Tran Pbag -> [Bool] .
- eq hasConcession(L |-> EQ, M) = enabled(EQ, M) .
+ eq hasConcession(EQ |-> L, M) = enabled(EQ, M) .
  *** doesn't consider enabling and capacity, but considers flush arcs
  op firing : Tran Pbag -> Pbag .
- eq firing(L |-> EQ, M) = firing(EQ, M) . 
+ eq firing(EQ |-> L, M) = firing(EQ, M) . 
  *** test the existence of a transition
- op in :  Net L$Elt -> Bool . 
- eq in(N, L) = $hasMapping(N, L) .
+ op in :  Net Ematrix -> Bool . 
+ eq in(N, EQ) = $hasMapping(N, EQ) .
 *** check the existence of a place of given type
  ops isIn isOut isH : Net Place -> Bool . 
-ceq isIn(L |-> EQ ; N, P) = true if isIn(EQ, P) .
+ceq isIn(EQ |-> L ; N, P) = true if isIn(EQ, P) .
  eq isIn(N, P) = false [owise] .
-ceq isOut(L |-> EQ ; N, P) = true if isOut(EQ, P) .
+ceq isOut(EQ |-> L ; N, P) = true if isOut(EQ, P) .
  eq isOut(N, P) = false [owise] .
-ceq isH(L |-> EQ ; N, P) = true if isH(m(EQ), P) .
+ceq isH(EQ |-> L ; N, P) = true if isH(m(EQ), P) .
  eq isH(N, P) = false [owise] .
  *** returns the places (of course, the capacity bag is not considered)
  op netPlaces : Net -> Pset [memo] . 
@@ -52,10 +55,12 @@ ceq isH(L |-> EQ ; N, P) = true if isH(m(EQ), P) .
  eq $netPlaces(emptyNet, S) = S . 
  eq $netPlaces(T ; N, S) = $netPlaces(N, S U placesTran(T)) .
  op placesTran : Tran -> Pset .
- eq placesTran(L |-> EQ) = places(EQ) . 
+ eq placesTran(EQ |-> L) = places(EQ) . 
  ***
- op transitions : Net -> Set{L} .
+ op transitions : Net -> Set{Ematrix} .
  eq transitions(N) = keySet(N) .
+ op labels : Net -> Set{L} .
+ eq labels(N) = values(N) .
  ***
  op detache : Net Net -> Net .
  eq detache(N ; N', N') = N .

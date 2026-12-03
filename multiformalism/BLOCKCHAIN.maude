@@ -1,9 +1,9 @@
 *** the blockchain example (valuetools) 
-in ../../modPT/PLAB
-in  ../../SPN-EMU
-in ../SPN-NODE
-in ../JSQ-NODE
-in ../QUEUE-NODE
+in ../modPT/PLAB
+in  ../SPN-EMU
+in SPN-NODE
+in JSQ-NODE
+in QUEUE-NODE
 
 *** blockchain representation (parametrized in place labels) with separated Markov-modulation 
 mod MM-BLOCKCHAIN is
@@ -40,8 +40,8 @@ mod BLOCKCHAIN-OP is
  ceq newElQueue(P, P', R) = P @ R > P' if P =/= P' .
   *** creates elementary input/output transitions (of type 1-server) to/from a given place
   ops newTin newTout : Place Float -> Tran . 
-  eq newTin (P, R) = t("in", R, 1) |-> [nilP, 1 . P] .
-  eq newTout(P, R) = t("out", R, 1) |-> [1 . P, nilP] . 
+  eq newTin (P, R) = [nilP, 1 . P] |-> t("in", R, 1) .
+  eq newTout(P, R) = [1 . P, nilP] |-> t("out", R, 1) . 
   *** creates a "copy" of the given place using the offset for the index
   op repl : Place Nat -> Place .
   eq repl(p(< s ; i >, K), j) = p(< s ; i + j >, K) .
@@ -81,9 +81,9 @@ mod BLOCKCHAIN-EXE is
   op s-tran : -> Place .
   eq L(i) = p(< "mc" ; i >) . *** states of the MC 
   eq s-tran = p(< "s-tran" ; 0 >) .
-  eq mmc = t("",1.0,1) |-> [1 . L(0), 1 . L(1) + 1 . s-tran, 1 . s-tran] ; t("",2.0,1) |-> [1 . L(1), 1 . L(0) + 1 . s-tran, 1 . s-tran] ; 
-            t("",2.0,1) |-> [1 . L(2), 1 . L(1) + 1 . s-tran, 1 . s-tran] ; t("",1.0,1) |-> [1 . L(1), 1 . L(2) + 1 . s-tran, 1 . s-tran] ;
-            t("",2.0,1) |-> [1 . L(2), 1 . L(3) + 1 . s-tran, 1 . s-tran] ; t("",1.0,1) |-> [1 . L(3), 1 . L(2) + 1 . s-tran, 1 . s-tran]  . *** RIVEDERE
+  eq mmc = [1 . L(0), 1 . L(1) + 1 . s-tran, 1 . s-tran] |-> t("",1.0,1) ; [1 . L(1), 1 . L(0) + 1 . s-tran, 1 . s-tran] |-> t("",2.0,1) ; 
+           [1 . L(2), 1 . L(1) + 1 . s-tran, 1 . s-tran] |-> t("",2.0,1) ; [1 . L(1), 1 . L(2) + 1 . s-tran, 1 . s-tran] |-> t("",1.0,1) ;
+           [1 . L(2), 1 . L(3) + 1 . s-tran, 1 . s-tran] |-> t("",2.0,1) ; [1 . L(3), 1 . L(2) + 1 . s-tran, 1 . s-tran] |-> t("",1.0,1)  . *** RIVEDERE
   
 
   *** model's parameter(s)
@@ -103,9 +103,10 @@ mod BLOCKCHAIN-EXE is
   
   *** the buffer component (plus the input t)
   op buffer : -> Net  [memo] .
-  eq buffer = newTin(pin(N), 2.0) ; t("collect", 1.0, 1)  |-> [N . pin(N), N . p(< "b" ; 0 >, N)] ;
-            t("timeout", 0.2, 1)  |-> [nilP, nilP] f: pin(N) >> p(< "b" ; 0 >, N) ;
-            t("continue", 1.0, 1) |-> [nilP, nilP] f: p(< "b" ; 0 >, N) >> cpuIn .      *** all'inizio non in JSQ (cambiare)     
+  eq buffer = newTin(pin(N), 2.0) ; 
+            [N . p(< "b" ; 0 >, N), N . pin(N)] |-> t("collect", 1.0, 1) ;
+            [nilP, nilP] f: pin(N) >> p(< "b" ; 0 >, N) |-> t("timeout", 0.2, 1) ;
+            [nilP, nilP] f: p(< "b" ; 0 >, N) >> cpuIn |-> t("continue", 1.0, 1) .      *** all'inizio non in JSQ (cambiare)
   
   ***cpu pools
   op cpu1 : -> ElQueue [memo] .

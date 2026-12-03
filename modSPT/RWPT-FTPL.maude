@@ -42,15 +42,15 @@ mod RWPT-FTPL is
 ***        /\ K' := S[p(< "s" ; 0 >)] + | S' | /\ R := 0.2 / float(K') .
 
 *** include normalizatiom 
- crl [R1-inj-sym] : N S => normalize(join(detache(N, N') S'' - S', setMark(setMark(Sys', "w" "fPL", K'), "a" "fPL", K'')))  if 
-        S'' + 1 . p(< "f" ; J > L < "PL" ; I >) := S /\ N' := nomPL(I) /\ dead (N' S) 
-        /\ S' := subag(S'', < "PL" ; I >) /\ K' := | match(S', "w") | /\ K'' := | match(S', "a") |
-        /\ Sys' := faultySys(minNotIn(N, "fPL")) /\ R := 0.1 / float(K' + K'') .
+--- crl [R1-inj-sym] : N S => normalize(join(detache(N, N') S'' - S', setMark(setMark(Sys', "w" "fPL", K'), "a" "fPL", K'')))  if 
+---        S'' + 1 . p(< "f" ; J > L < "PL" ; I >) := S /\ N' := nomPL(I) /\ dead (N' S) 
+---        /\ S' := subag(S'', < "PL" ; I >) /\ K' := | match(S', "w") | /\ K'' := | match(S', "a") |
+---        /\ Sys' := faultySys(minNotIn(N, "fPL")) /\ R := 0.1 / float(K' + K'') .
 
- crl [R2-inj-sym] : N S => normalize(N'' set(S'' - S', p(< "s" ; 0 >), K'))  if 
-         S'' + 1 . p(< "f" ; J > L < "fPL" ; I >) :=  S /\ N' := faultyPL(I) /\  dead(N' S)  
-         /\ N'' := detache(N, N') /\ N'' =/= emptyNet /\ S' := subag(S'', < "fPL" ; I >)
-         /\ K' := S[p(< "s" ; 0 >)] + | S' | /\ R := 0.2 / float(K') .
+--- crl [R2-inj-sym] : N S => normalize(N'' set(S'' - S', p(< "s" ; 0 >), K'))  if 
+---         S'' + 1 . p(< "f" ; J > L < "fPL" ; I >) :=  S /\ N' := faultyPL(I) /\  dead(N' S)  
+---         /\ N'' := detache(N, N') /\ N'' =/= emptyNet /\ S' := subag(S'', < "fPL" ; I >)
+---         /\ K' := S[p(< "s" ; 0 >)] + | S' | /\ R := 0.2 / float(K') .
 
 
 *** marking abstractions (derived from readable versions)

@@ -46,12 +46,8 @@ endfm
 
 fmod NETWORK-NODE{N :: NODE} is
   pr NETWORK-SIG .
-  sorts Network{N} NetSys{N} .
-  subsort N$Node < Network{N} < Network .
-  subsort N$Elt < State .
-  subsort NetSys{N}  < NetSys .
-  op _,_ : Network{N} Network{N} -> Network{N} [ctor ditto] . *** convenience overloading
-  op _:_ : Network{N} N$Elt -> NetSys{N} [ctor ditto] . 
+  subsort N$Node < Network .
+  subsort N$Elt < State . 
 endfm 
 
 mod NETWORK-SYS{N :: NODE} is

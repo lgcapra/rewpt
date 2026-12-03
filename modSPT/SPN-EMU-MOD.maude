@@ -1,7 +1,7 @@
 in SPN-SYS-MOD
 
 *** Extended Stochastic Petri Net plus firing rule -- considers place capacity (if any)
-*** parametrized in P- and T-labels
+*** parametrized in T-labels
 mod SPN-EMU-MOD{L :: TRIV} is
  inc SPN-SYS-MOD{L} .
  vars M M' : Pbag . var T : Tran . vars N N' : Net .

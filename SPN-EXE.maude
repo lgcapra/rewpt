@@ -6,13 +6,13 @@ fmod SPN-EXE is
  op net : -> Net  [memo] .
  op m0  : -> Pbag  [memo] .  
  *** same example as in SPN-EXE
- eq net =  t("a", 0.6, 0) |-> [1 . p(1), 1 . p(2), 1 . p(3)] ;
-           t("a", 0.3, 0) |-> [1 . p(1), 1 . p(2)] ; 
-           t("b", 1.0, 0) |-> [1 . p(1) + 1 . p(3), 1 . p(4)] ;
-           t("c", 0.25, 0) |-> [2 . p(2) , 2 . p(1)] ;
-           t("d", 3.0, 0) |-> [1 . p(4) , 1 . p(5)] ;
-           t("e", 2.0, 0) |-> [1 . p(4) , 1 . p(5)] ;
-           t("f", 0.5, 0) |-> [1 . p(5) , 1 . p(1) + 1 . p(3)] .
+ eq net =  [1 . p(1), 1 . p(2), 1 . p(3)] |-> t("a", 0.6, 0)  ;
+           [1 . p(1), 1 . p(2)]  |-> t("a", 0.3, 0) ; 
+           [1 . p(1) + 1 . p(3), 1 . p(4)] |-> t("b", 1.0, 0) ;
+           [2 . p(2) , 2 . p(1)] |-> t("c", 0.25, 0) ;
+           [1 . p(4) , 1 . p(5)] |-> t("d", 3.0, 0) ;
+           [1 . p(4) , 1 . p(5)] |-> t("e", 2.0, 0) ;
+           [1 . p(5) , 1 . p(1) + 1 . p(3)] |-> t("f", 0.5, 0) .
 
  eq m0  = 2 . p(1) +  1 . p(3) .
  
@@ -21,10 +21,10 @@ fmod SPN-EXE is
 
   ***  merges two transitions by assigning the resulting one the specified label
  op merge : Tran  Tran Tlab -> Tran .
- eq merge(T, T', L) = L |-> q(T) + q(T') .
+ eq merge(T, T', L) = q(T) + q(T') |-> L  .
  *** aggregates two transitions by assigning the resulting one the specified label
  op aggr : Tran  Tran Tlab -> Tran .
-ceq aggr(T, T', L) = L |-> [I(Q), O(Q'), H(Q) + H(Q')] if Q := q(T) /\ Q' := q(T') .
+ceq aggr(T, T', L) = [I(Q), O(Q'), H(Q) + H(Q')] |-> L if Q := q(T) /\ Q' := q(T') .
 
 endfm
 

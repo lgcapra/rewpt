@@ -5,12 +5,12 @@ in JSQ-NODE-2
 in QUEUE-NODE-2
 in LAB 
 
-*** blockchain representation (parametrized in palce labels) with separated Markov-modulation 
+*** blockchain representation (parametrized in place labels) with separated Markov-modulation 
 mod MM-BLOCKCHAIN is
-  inc NETWORK-SYS{SpnNode{Lab}}   * (sort Network{SpnNode{Lab}} to  Network{Spn}, sort NetSys{SpnNode{Lab}} to  NetSys{Spn}) .
-  inc NETWORK-SYS{JsqNode{Lab}}   * (sort Network{JsqNode{Lab}} to  Network{Jsq}, sort NetSys{JsqNode{Lab}} to  NetSys{Jsq}) .
-  inc NETWORK-SYS{QueueNode{Lab}} * (sort Network{QueueNode{Lab}} to  Network{Queue}, sort NetSys{QueueNode{Lab}} to  NetSys{Queue}) .
-  inc SPN-EMU{String,Lab} .
+  inc NETWORK-SYS{SpnNode{Lab}}.
+  inc NETWORK-SYS{JsqNode{Lab}}.
+  inc NETWORK-SYS{QueueNode{Lab}}.
+  inc SPN-EMU{String,Lab}.
   
   sort MMnetwork . *** markov modulated network
   op MM:_N:_ : System NetSys -> MMnetwork  [ctor] .
@@ -25,46 +25,45 @@ endm
 *** forse alcuni operatori si potrebbero spostare
 mod BLOCKCHAIN-OP is
   inc MM-BLOCKCHAIN .
-  var q : ElQueue . var Q : Queue . vars Nq : Network . var K : NzNat . vars P P' : Place . 
+  var q : ElQueue . var Q : Queue . var K : NzNat . vars P P' : Place . 
   var R : Float . vars i j : Nat . var s : String . var L : Lab .
-  var J : Jsq . var NQ : Network{Queue} . vars N N' : Network . var S : Pset . var M : Pbag .
+  var J : Jsq . vars Nq N N' : Network . var S : Pset . var M : Pbag .
 
-  op allClients : Network{Queue} Pbag -> [Nat] .
+  op allClients : Network Pbag -> [Nat] . *** counts the total number of clients in the network (assuming that the network is made of queues)
   op $allClients : Network Pbag Nat -> Nat .
-  eq allClients(NQ, M) = $allClients(NQ, M , 0) .
+  eq allClients(Nq, M) = $allClients(Nq, M , 0) .
   eq $allClients(emptyNetW, M, j) = j . 
-  eq $allClients(Q, M, j) = j + clients(Q, M) .
-  eq $allClients((Q, NQ), M, j) = $allClients(NQ, M, j + clients(Q, M)) [owise] .
+  eq $allClients((Q, Nq), M, j) = $allClients(Nq, M, j + clients(Q, M)) .
   *** creates a new elementary queue (places may have a capacity)
   op newElQueue : Place Place Float -> [ElQueue] .
  ceq newElQueue(P, P', R) = P @ R > P' if P =/= P' .
   *** creates elementary input/output transitions (of type 1-server) to/from a given place
   ops newTin newTout : Place Float -> Tran . 
-  eq newTin (P, R) = t("in", R, 1) |-> [nilP, 1 . P] .
-  eq newTout(P, R) = t("out", R, 1) |-> [1 . P, nilP] . 
+  eq newTin (P, R) = [nilP, 1 . P] |-> t("in", R, 1) .
+  eq newTout(P, R) = [1 . P, nilP] |-> t("out", R, 1) . 
   *** creates a "copy" of the given place using the offset for the index
   op repl : Place Nat -> Place .
   eq repl(p(s i, K), j) = p(s i + j, K) .
   eq repl(p(s i), j) = p(s i + j) .
   *** creates a pool of similar elementary nets working in parallel 
-  op pool : ElQueue NzNat -> Network{Queue} .  
+  op pool : ElQueue NzNat -> Network .  
   eq pool(q, K) = $pool(q, K, emptyNetW) .
-  op $pool  : ElQueue Nat Network -> Network{Queue} .
+  op $pool  : ElQueue Nat Network -> Network .
   eq $pool(q, 0, Nq) = Nq .
  ceq $pool(q, K, Nq) = $pool(q, K - 1, (Nq, newElQueue(repl(P', K - 1), P, R))) if P' @ R > P := q .
  *** connect a JSQ to a network of queues (nice!)
- op connect : Jsq Network{Queue} -> Jsq .
- eq connect(J, NQ) = $connect(NQ, J) . 
- op $connect : Network Jsq -> Jsq .
+ op connect : Jsq Network -> [Jsq] .
+ eq connect(J, Nq) = $connect(Nq, J) . 
+ op $connect : Network Jsq -> [Jsq] .
  eq $connect(emptyNetW, J) = J .
  eq $connect((Q, N), P |> S) = $connect(N, P |> S U pin(Q)) .
  *** connect and link 
- op connect&link : Jsq Network{Queue} -> Network .
- eq connect&link(J, NQ) = connect(J, NQ), NQ .
+ op connect&link : Jsq Network -> [Network] .
+ eq connect&link(J, Nq) = connect(J, Nq), Nq .
  *** disconnect a JSQ from network of queues (nice!)
- op disconnect : Jsq Network{Queue} -> Jsq .
- eq disconnect(J, NQ) = $disconnect(NQ, J) . 
- op $disconnect : Network Jsq -> Jsq .
+ op disconnect : Jsq Network -> [Jsq] .
+ eq disconnect(J, Nq) = $disconnect(Nq, J) . 
+ op $disconnect : Network Jsq -> [Jsq] .
  eq $disconnect(emptyNetW, J) = J .
  eq $disconnect((Q, N), P |> S) = $disconnect(N, P |> delete(pin(Q), S)) . 
 
@@ -81,9 +80,9 @@ mod BLOCKCHAIN-EXE is
   op s-tran : -> Place .
   eq L(i) = p("mc" i) . *** states of the MC 
   eq s-tran = p("s-tran" 0) .
-  eq mmc = t("",1.0,1) |-> [1 . L(0), 1 . L(1) + 1 . s-tran, 1 . s-tran] ; t("",2.0,1) |-> [1 . L(1), 1 . L(0) + 1 . s-tran, 1 . s-tran] ; 
-            t("",2.0,1) |-> [1 . L(2), 1 . L(1) + 1 . s-tran, 1 . s-tran] ; t("",1.0,1) |-> [1 . L(1), 1 . L(2) + 1 . s-tran, 1 . s-tran] ;
-            t("",2.0,1) |-> [1 . L(2), 1 . L(3) + 1 . s-tran, 1 . s-tran] ; t("",1.0,1) |-> [1 . L(3), 1 . L(2) + 1 . s-tran, 1 . s-tran]  . *** RIVEDERE
+  eq mmc = [1 . L(1) + 1 . s-tran, 1 . s-tran] |-> t("",1.0,1) ; [1 . L(0) + 1 . s-tran, 1 . s-tran] |-> t("",2.0,1) ; 
+           [1 . L(1) + 1 . s-tran, 1 . s-tran] |-> t("",2.0,1) ; [1 . L(2) + 1 . s-tran, 1 . s-tran] |-> t("",1.0,1) ;
+           [1 . L(3) + 1 . s-tran, 1 . s-tran] |-> t("",2.0,1) ; [1 . L(2) + 1 . s-tran, 1 . s-tran] |-> t("",1.0,1)  . *** RIVEDERE
   
 
   *** model's parameter(s)
@@ -103,14 +102,14 @@ mod BLOCKCHAIN-EXE is
   
   *** the buffer component
   op buffer : -> Net  [memo] .
-  eq buffer = t("collect", 1.0, 1)  |-> [N . pin(N), N . p("b" 0, N)] ;
-            t("timeout", 0.2, 1)  |-> [nilP, nilP] f: pin(N) >> p("b" 0, N) ;
-            t("continue", 1.0, 1) |-> [nilP, nilP] f: p("b" 0, N) >> cpuI .      *** all'inizio non in JSQ (cambiare)     
+  eq buffer = [N . pin(N), N . p("b" 0, N)] |-> t("collect", 1.0, 1) ;
+              [nilP, nilP] f: p("b" 0, N) >> cpuI |-> t("continue", 1.0, 1) ;
+              [nilP, nilP] f: pin(N) >> p("b" 0, N) |-> t("timeout", 0.2, 1) .
   
   ***cpu (pool)
   op cpu1 : -> ElQueue [memo] .
   eq cpu1 = newElQueue(cpuI, cpuO, 5.0) . 
-  ops cpu3 cpu6 cpu8 : -> Network{Queue} [memo] .
+  ops cpu3 cpu6 cpu8 : -> Network [memo] .
   eq cpu3 = pool(cpu1, 3) .
   eq cpu6 = pool(cpu1, 6) .
   eq cpu8 = pool(cpu1, 8) .

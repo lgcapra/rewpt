@@ -1,24 +1,30 @@
 *** the blockchain example (valuetools) 
 in QUEUE-NODE-MOD
 in SPN-NODE-MOD
-in JSQ-NODE-MOD-2
-in MC
-in ../../modSPT/SPN-EMU-MOD.maude
+in JSQ-NODE-MOD
 
 *** blockchain representation (parametrized in place labels) with separated Markov-modulation 
 mod MM-BLOCKCHAIN is
   inc QUEUE-NODE-SYS-MOD .
   inc SPN-NODE-SYS-MOD{String} .
   inc JSQ-NODE-SYS-MOD .
-  inc MC-EMU .
-
+  
   sort MMnetwork . *** markov modulated network
-  op MM:_N:_ : System NetSys -> MMnetwork  [ctor] .
-  op mc  : MMnetwork -> System .
+  sort MC . *** the modulating MC
+  op __ : Net Pbag -> MC .
+  op MM:_N:_ : MC NetSys -> MMnetwork  [ctor] .
+  op mc  : MMnetwork -> MC .
   op sys : MMnetwork -> NetSys .
-  var MC : System . var Sys : NetSys .
+  op state : MC -> Pbag .
+  var MC : MC . var Sys : NetSys .
+  vars S S' : Pbag . var T : Tran . vars N N' : Net .
+  
   eq mc (MM: MC N: Sys)  = MC .
   eq sys(MM: MC N: Sys) = Sys . 
+  eq state(M:Net S) = S .
+  --- the MC state transition (identical to the SPN-EMU firing rule) 
+  crl [st-tran] : N S => N S' if T ; N' := N  /\ hasConcession(T, S) /\ S' := firing(T, S)  .
+ 
 endm
 
 *** introduces algebraic compositional operators for convenience (places are indexed by labels such as "a" 3)
@@ -38,8 +44,8 @@ mod BLOCKCHAIN-OP is
   
   *** creates elementary input/output transitions (of type 1-server) to/from a given place
   ops newTin newTout : Place Float -> Tran . 
-  eq newTin (P, R) = t("in", R, 1) |-> [nilP, 1 . P] .
-  eq newTout(P, R) = t("out", R, 1) |-> [1 . P, nilP] . 
+  eq newTin (P, R) = [nilP, 1 . P] |-> t("in", R, 1) .
+  eq newTout(P, R) = [1 . P, nilP] |-> t("out", R, 1) . 
   *** creates a pool of similar elementary nets working in parallel 
   op pool : Queue NzNat String -> Network .  
   eq pool(Q, K, s) = repl&share(Q, K, s, pout(Q)) .
@@ -66,14 +72,14 @@ mod BLOCKCHAIN-EXE is
   inc BLOCKCHAIN-OP .
   var i : Nat . vars k k' k'' : NzNat . vars P P' : Place . var R : Float . 
   *** the modulating MC (with its initial state)
-  op mmc : -> Q .
+  op mmc : -> Net .
   op L : Nat -> Place . *** alias for the MC states
   op s-tran : -> Place .
   eq L(i) = p(< "mc" ; i >) . *** states of the MC 
   eq s-tran = p(< "s-tran" ; 0 >) .
-  eq mmc = 1.0 |-> [1 . L(0); 1 . L(1) + 1 . s-tran ; 1 . s-tran] ; 2.0 |-> [1 . L(1); 1 . L(0) + 1 . s-tran ; 1 . s-tran] ; 
-            2.0 |-> [1 . L(2); 1 . L(1) + 1 . s-tran ; 1 . s-tran] ; 1.0 |-> [1 . L(1); 1 . L(2) + 1 . s-tran ; 1 . s-tran] ;
-            2.0 |-> [1 . L(2); 1 . L(3) + 1 . s-tran ; 1 . s-tran] ; 1.0 |-> [1 . L(3); 1 . L(2) + 1 . s-tran ; 1 . s-tran]  . *** RIVEDERE
+  eq mmc = [1 . L(0) , 1 . L(1) + 1 . s-tran , 1 . s-tran] |-> t("",1.0,1) ; [1 . L(1), 1 . L(0) + 1 . s-tran , 1 . s-tran] |-> t("",2.0,1) ; 
+           [1 . L(2) , 1 . L(1) + 1 . s-tran , 1 . s-tran] |-> t("",2.0,1) ; [1 . L(1), 1 . L(2) + 1 . s-tran , 1 . s-tran] |-> t("",1.0,1) ;
+           [1 . L(2) , 1 . L(3) + 1 . s-tran , 1 . s-tran] |-> t("",2.0,1) ; [1 . L(3), 1 . L(2) + 1 . s-tran , 1 . s-tran] |-> t("",1.0,1)  . *** RIVEDERE
   
 
   *** model's parameter(s) 
@@ -96,9 +102,10 @@ mod BLOCKCHAIN-EXE is
   
   *** the buffer component (plus the input t)
   op buffer : -> Net  [memo] .
-  eq buffer = newTin(pin(N), 2.0) ; t("collect", 1.0, 1)  |-> [N . pin(N), N . p(< "b" ; 0 >, N)] ;
-            t("timeout", 0.2, 1)  |-> [nilP, nilP] f: pin(N) >> p(< "b" ; 0 >, N) ;
-            t("continue", 1.0, 1) |-> [nilP, nilP] f: p(< "b" ; 0 >, N) >> cpuIn(N) .      *** all'inizio non in JSQ (cambiare)     
+  eq buffer = newTin(pin(N), 2.0) ; 
+        [N . pin(N), N . p(< "b" ; 0 >, N)] |-> t("collect", 1.0, 1) ;
+        [nilP, nilP] f: pin(N) >> p(< "b" ; 0 >, N) |-> t("timeout", 0.2, 1)  ;
+        [nilP, nilP] f: p(< "b" ; 0 >, N) >> cpuIn(N) |-> t("continue", 1.0, 1)  .      *** all'inizio non in JSQ (cambiare)
   
   ***cpu pools
   ops cpu gpu : NzNat NzNat -> Network [memo] . *** 1st par: n. replica, 2nd: capacity of the output place 
@@ -127,7 +134,7 @@ mod BLOCKCHAIN-EXE is
 
   eq networksys0 = network(0) : nilP . *** initial configuration
   
-  var MC : System . var Q : Q . var S : Pbag . var Nw : Network . var B : Pbag .   
+  var MC : MC . var Q : Net . var S : ElPbag . var Nw : Network . var B : Pbag .   
   *** rewrites governed by mmc -- NOTE: istantaneous w.r.t. mc change state
   crl  [S0>S1] : MM: Q S N: (Nw : B) => MM: Q 1 . L(1) N: normalize((network(1) : B)) 
          if S == 1 . L(1) + 1 . s-tran /\ in(Nw, buffer) . 
@@ -149,3 +156,5 @@ mod BLOCKCHAIN-EXE is
   ops network'  : -> Network .
   eq network' = tin, connect&link(newJsq(pin(1)), cpu(6, N)) .
 endm
+
+search MMsys0 =>! S:MMnetwork .

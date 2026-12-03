@@ -1,7 +1,7 @@
 *** the example used for WRLA26  (some ops defined in BLOCKCHAIN)
 in QUEUE-NODE-MOD
 in SPN-NODE-MOD
-in JSQ-NODE-MOD-2
+in JSQ-NODE-MOD
 in ../../modSPT/SPN-EMU-MOD.maude
 
 *** hybrid network composed of PN, QN, JSQ 
@@ -31,8 +31,8 @@ mod HNET is
  ops network network' : -> Network [memo] .
  op  line : Nat -> Network .
  ops load ass : Nat -> Tran [memo] .
- eq load(K) = t("load", lambda, 0) |-> [1 .  p("S", K), 1 .  p("W", K)] .
- eq ass(K)  = t("ass", lambda, 0) |-> [1 .  p("A", K), 1 .  p("E", K)] .
+ eq load(K) = [1 .  p("S", K), 1 .  p("W", K)] |-> t("load", lambda, 0) .
+ eq ass(K)  = [1 .  p("A", K), 1 .  p("E", K)] |-> t("ass", lambda, 0) .
  op q : Nat -> Queue .
  eq q(K) = newElQueue(p("W", K),  p("A", K), delta) .
  *** the line component made up of k similar sub-lines 

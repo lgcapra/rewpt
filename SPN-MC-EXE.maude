@@ -74,8 +74,8 @@ fmod SPN-MC-EXE is
   op $fold-match : System Set{StateTran{System}} -> Set{StateTran{System}} .
   *** ceq $fold-match(S, Z) = $fold-match(S, (XM  --> N' : R)  U Z)  if (N ; L |-> Q ; L' |-> Q) := S  /\ E := pol(L) /\
   ***        E = pol(L') /\ N' := N ; t("fold" ,  rate(L) + rate(L'), E) |-> Q  /\ R := 0.02 /\ XM := {N''} & {L , L'} & {Q} /\ (XM  --> N' : R) in Z = false  .
-  ceq $fold-match(S, X) = $fold-match(S, (XM  --> S' : R)  U X)  if (N ; L |-> Q ; L' |-> Q) M := S  /\ E := pol(L) /\
-         E = pol(L') /\ S' := (N ; t("fold", rate(L) + rate(L'), E) |-> Q) M  /\ R := 0.02 /\ XM := {L , L'} & {Q} /\ (XM  --> S' : R) in X = false  .
+  ceq $fold-match(S, X) = $fold-match(S, (XM  --> S' : R)  U X)  if (N ; Q |-> L ; Q |-> L') M := S  /\ E := pol(L) /\
+         E = pol(L') /\ S' := (N ; Q  |-> t("fold", rate(L) + rate(L'), E)) M  /\ R := 0.02 /\ XM := {L , L'} & {Q} /\ (XM  --> S' : R) in X = false  .
   eq $fold-match(S, X) = X [owise] .
 
   *** Core operator:passes from the usual SPN representation to the redundant (point out state transitions) used to derive the CTM

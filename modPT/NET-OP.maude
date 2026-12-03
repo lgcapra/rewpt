@@ -14,48 +14,43 @@ fmod NET-OP{L :: TRIV} is
  vars Lw Lw' : List{String} .
  vars Q Q' : Tmatrix .
  vars S S' : Pset .
- vars L L' : L$Elt . *** tran. lab
+ vars L L' : L$Elt .
  var Z : Set{L} .
- 
- *** "merges" identically labelled net transitions whose labels belong to the given set
- op mergeT : Net Set{L} -> Net .
-ceq mergeT(N ; L |-> Q ; L |-> Q', Z) = L |-> Q +  Q' ; mergeT(N, Z) if L in Z .
- eq mergeT(N, Z) = N [owise] . 
- *** NEW
- op mergeT : System Set{L} -> System .
- eq mergeT(N B, Z) = mergeT(N, Z) B .
- *** "forced" merge of identically labelled net transitions
- op merge! : Net  -> Net .
- eq merge!(N ; L |-> Q ; L |-> Q') = L |->  Q + Q' ; merge!(N) .
- eq merge!(N) = N [owise] .
- op merge! : System -> System .
- eq merge!(N B) = merge!(N) B . 
- *** join two systems and then merge transitions identically labelled whose labels belong to the given set
- op join : System System Set{L} -> System  .
- eq join(N B, N' B', Z) = mergeT(N ; N', Z) B + B' . ***
- *** forced join (builds on transitions'  merge!)
- op join! : System System  -> System .
- eq join(N B, N' B') = merge!(N ; N') B + B' . 
- *** merge all places with labels mathing a suffix -- to define
- op mergeP : System  NeList{String} -> System . *** To define
- op mergeP : Net String -> Net .
- eq mergeP(N, W) = net(mergeP(N nilP, W)) .
  
  ***  derived versions (characteristic of the formalism) specifying transitions to share  as well 
  op repl&share : Net NzNat String Pset Set{L} -> Net .
  eq repl&share(N, K, W, S, Z) = mergeT(repl&share(N, K, W, S), Z) . 
  op repl&share : Net NzNat String List{String} Set{L} -> Net .
  eq repl&share(N, K, W, Lw, Z) = repl&share(N, K, W, places(N, Lw), Z) .
-
  *** new! : used in the paper 
  *** op repl&share  : System NzNat String String Set{L} -> System .
  *** eq repl&share(Sys, K, W, W1, Z) = $repl&share(Sys, K, W, emptyNet nilP, places(n(Sys), W1), Z) .
 
+ *** "merges" identically labelled net transitions whose labels belong to the given set
+ op mergeT : Net Set{L} -> Net .
+ eq mergeT(N ; Q |-> L ; Q' |-> L, Z U L) = mergeT(N ; Q + Q' |-> L , Z U L) .
+ eq mergeT(N, Z) = N [owise] . 
+ **** "merge of identically labelled net transitions
+ op mergeT : Net  -> Net . 
+ eq mergeT(N ; Q |-> L ; Q' |-> L) = mergeT(N ; Q + Q' |-> L) .
+ eq mergeT(N) = N [owise] .
+ *** join two systems by merging transitions identically labelled whose labels belong to the given set
+ op merge-join : System System Set{L} -> System  .
+ eq merge-join(N B, N' B', Z) = mergeT(N ; N', Z) B + B' . ***
+ *** forced join (builds on transitions'  merge)
+ op merge-join : System System  -> System .
+ eq merge-join(N B, N' B') = mergeT(N ; N') B + B' . 
+ *** merge all places with labels mathing a suffix -- to define
+ op mergeP : System  NeList{String} -> System . *** To define
+ op mergeP : Net String -> Net .
+ eq mergeP(N, W) = net(mergeP(N nilP, W)) .
+ 
+ 
  *** elementary operators/operators acting on elementary nets (transitions)
  var TQ : Tran .
  var A : Atype .
  op newT : String Nat String Nat String Nat L$Elt -> Tran .
- eq newT(W, I, W1, J, W2, Y, L) = L |-> [$newEdge(W, I), $newEdge(W1, J), $newEdge(W2, Y)] .
+ eq newT(W, I, W1, J, W2, Y, L) = [$newEdge(W, I), $newEdge(W1, J), $newEdge(W2, Y)] |-> L .
  op $newEdge : String Nat -> Pbag .
  eq $newEdge(W, I) = if I == 0 then nilP else I . p(< W ; 0 >) fi .
  *** general version creating n copies of I/O/H places with specific tags -- to define
